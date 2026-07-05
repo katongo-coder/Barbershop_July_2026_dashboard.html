@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barber Shop - Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #061623; }
+        
+        .container { position: relative; width: 750px; height: 460px; background: #0a1118; border: 2px solid #00f2fe; box-shadow: 0 0 25px #00f2fe; border-radius: 10px; overflow: hidden; display: flex; }
+        .form-box { position: absolute; width: 50%; height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 0 40px; transition: transform 0.6s ease-in-out, opacity 0.6s ease-in-out; z-index: 1; }
+        .form-box h2 { font-size: 2rem; color: #fff; text-align: center; margin-bottom: 20px; }
+        .login { left: 0; }
+        .register { right: 0; transform: translateX(100%); opacity: 0; }
+        .container.active .login { transform: translateX(-100%); opacity: 0; }
+        .container.active .register { transform: translateX(0); opacity: 1; z-index: 2; }
+        
+        .input-group { position: relative; width: 100%; height: 40px; border-bottom: 2px solid #44535e; margin: 25px 0; }
+        .input-group input { width: 100%; height: 100%; background: transparent; border: none; outline: none; font-size: 1rem; color: #fff; padding: 0 30px 0 5px; }
+        .input-group label { position: absolute; top: 50%; left: 5px; transform: translateY(-50%); font-size: 0.95rem; color: #8c9fae; pointer-events: none; transition: 0.3s; }
+        .input-group input:focus ~ label, .input-group input:valid ~ label { top: -5px; font-size: 0.8rem; color: #00f2fe; }
+        .input-group i { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); color: #8c9fae; font-size: 0.9rem; }
+        .input-group input:focus ~ i, .input-group input:valid ~ i { color: #00f2fe; }
+        
+        .btn { width: 100%; height: 40px; background: linear-gradient(90deg, #0072ff, #00f2fe); border: none; outline: none; border-radius: 40px; cursor: pointer; font-size: 1rem; color: #fff; font-weight: 600; box-shadow: 0 4px 15px rgba(0, 242, 254, 0.4); transition: 0.3s; margin-top: 10px; }
+        .btn:hover { opacity: 0.9; }
+        .btn:disabled { background: #555; cursor: not-allowed; box-shadow: none; }
+        .switch-link { font-size: 0.85rem; color: #8c9fae; text-align: center; margin-top: 20px; }
+        .switch-link a { color: #00f2fe; text-decoration: none; font-weight: 500; }
+        .switch-link a:hover { text-decoration: underline; }
+        
+        .info-box { position: absolute; top: 0; right: 0; width: 50%; height: 100%; background: linear-gradient(135deg, #00f2fe 0%, #031b29 80%); transition: transform 0.6s ease-in-out, clip-path 0.6s ease-in-out; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 40px; clip-path: polygon(35% 0, 100% 0, 100% 100%, 0% 100%); }
+        .container.active .info-box { transform: translateX(-100%); clip-path: polygon(0 0, 65% 0, 100% 100%, 0% 100%); background: linear-gradient(-135deg, #00f2fe 0%, #031b29 80%); }
+        .info-content { color: #fff; text-align: center; max-width: 260px; }
+        .info-content h2 { font-size: 1.8rem; margin-bottom: 10px; }
+        .info-content p { font-size: 0.85rem; opacity: 0.9; }
+        
+        /* Logged In Dashboard Menu Panel View */
+        .menu-panel { display: none; width: 400px; background: #0a1118; border: 2px solid #00f2fe; box-shadow: 0 0 25px #00f2fe; border-radius: 10px; padding: 30px; text-align: center; color: white; }
+        .today-stats { background: rgba(0, 242, 254, 0.1); padding: 15px; border-radius: 10px; margin: 20px 0; border-left: 5px solid #00f2fe; text-align: left; }
+        .menu-panel button { width: 100%; padding: 12px; margin: 8px 0; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; color: white; transition: 0.2s; }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="authContainer">
+        <div class="info-box">
+            <div class="info-content">
+                <h2>BARBER GATEWAY</h2>
+                <p>Access the performance matrix dashboard panel tracking daily operational ledger receipts.</p>
+            </div>
+        </div>
+
+        <div class="form-box login">
+            <h2>Login</h2>
+            <form id="loginForm">
+                <div class="input-group">
+                    <input type="text" id="loginUser" required>
+                    <label>Barber Name</label>
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <div class="input-group">
+                    <input type="password" id="loginPass" required>
+                    <label>Password</label>
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <button type="submit" class="btn" id="loginBtn">Login</button>
+                <div class="switch-link">
+                    <p>New staff member? <a href="#" id="to-register">Register Here</a></p>
+                </div>
+            </form>
+        </div>
+
+        <div class="form-box register">
+            <h2>Sign Up</h2>
+            <form id="registerForm">
+                <div class="input-group">
+                    <input type="text" id="regUser" required>
+                    <label>Full Name</label>
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <div class="input-group">
+                    <input type="password" id="regPass" required>
+                    <label>Create Password</label>
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <button type="submit" class="btn" id="regBtn">Register Profile</button>
+                <div class="switch-link">
+                    <p>Already have an account? <a href="#" id="to-login">Login</a></p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="menu-panel" id="menuSection">
+        <h2 id="mainHeading" style="color: #00f2fe; margin-bottom: 5px;">Barber Name</h2>
+        <p style="color: #8c9fae; font-size: 13px;">Management Console</p>
+        
+        <div class="today-stats">
+            <small style="color: #8c9fae; display:block; margin-bottom:4px;">Today's Personal Tracked Revenue</small>
+            <div style="font-size: 26px; font-weight: bold; color: #fff;">K<span id="dayTotal">0.00</span></div>
+        </div>
+        
+        <button style="background: #0072ff;" onclick="window.location.href='index.html'">➕ New Transaction Entry</button>
+        <button style="background: #e67e22;" onclick="window.location.href='manage_entries.html'">🛠️ Fix / Delete Mistake</button>
+        <button style="background: #9b59b6;" onclick="window.location.href='report.html'">📊 Performance Analytics</button>
+        <button style="background: #34495e;" onclick="window.location.href='change_password.html'">🔑 Change Account Password</button>
+        
+        <button style="background: #9b59b6;" onclick="window.location.href='weekly_income.html'">📊 View Weekly Income</button>
+        <button style="background: #e74c3c; margin-top: 15px;" onclick="logout()">🔓 Secure Exit & Lock</button>
+    </div>
+
+    <script>
+        // Paste your exact updated web app deployment link here
+        const SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbyp37ZaCbxWi7HxcwB-yapcZGxeKHvIee8k5VFFiJnWF5IvgV3o9pxP1GY4V8bHWJNP8w/exec";
+
+        const authContainer = document.getElementById('authContainer');
+        const menuSection = document.getElementById('menuSection');
+        const toRegisterBtn = document.getElementById('to-register');
+        const toLoginBtn = document.getElementById('to-login');
+
+        // Sliding Panel Animations
+        toRegisterBtn.addEventListener('click', (e) => { e.preventDefault(); authContainer.classList.add('active'); });
+        toLoginBtn.addEventListener('click', (e) => { e.preventDefault(); authContainer.classList.remove('active'); });
+
+        // Handle Registration
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('regUser').value;
+            const password = document.getElementById('regPass').value;
+            const btn = document.getElementById('regBtn');
+            
+            btn.disabled = true;
+            btn.innerText = "Registering...";
+
+            try {
+                let response = await fetch(SCRIPT_API_URL, {
+                    method: "POST",
+                    body: JSON.stringify({ action: "register", username: username, password: password })
+                });
+                let res = await response.json();
+                
+                if (res.status === "success") {
+                    alert("Registration complete! You can now log in.");
+                    document.getElementById('registerForm').reset();
+                    authContainer.classList.remove('active');
+                } else {
+                    alert(res.message);
+                }
+            } catch (err) {
+                alert("Registration failed. Check network or confirm script permissions.");
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Register Profile";
+            }
+        });
+
+        // Handle Login
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUser').value;
+            const password = document.getElementById('loginPass').value;
+            const btn = document.getElementById('loginBtn');
+
+            btn.disabled = true;
+            btn.innerText = "Verifying...";
+
+            try {
+                let response = await fetch(SCRIPT_API_URL, {
+                    method: "POST",
+                    body: JSON.stringify({ action: "login", username: username, password: password })
+                });
+                let res = await response.json();
+
+                if (res.status === "success") {
+                    sessionStorage.setItem('barber_authenticated', 'true');
+                    sessionStorage.setItem('current_worker_name', res.name);
+                    sessionStorage.setItem('current_worker_key', res.storageKey);
+                    showMenu();
+                } else {
+                    alert(res.message);
+                }
+            } catch (err) {
+                alert("Verification failed. Check network connectivity.");
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Login";
+            }
+        });
+
+        async function showMenu() {
+            authContainer.style.display = 'none';
+            menuSection.style.display = 'block';
+            
+            const workerName = sessionStorage.getItem('current_worker_name');
+            document.getElementById('mainHeading').innerText = workerName;
+            
+            const workerKey = sessionStorage.getItem('current_worker_key');
+            document.getElementById('dayTotal').innerText = "Loading...";
+
+            try {
+                // Fetch live data directly from Google Sheets
+                let response = await fetch(`${SCRIPT_API_URL}?action=fetch_transactions&workerKey=${workerKey}`);
+                let res = await response.json();
+                
+                if (res.status === "success") {
+                    const today = new Date().toISOString().split('T')[0];
+                    const total = res.data
+                        .filter(item => item.date === today)
+                        .reduce((sum, item) => sum + Number(item.amount), 0);
+                        
+                    document.getElementById('dayTotal').innerText = total.toFixed(2);
+                } else {
+                    document.getElementById('dayTotal').innerText = "0.00";
+                }
+            } catch (err) {
+                console.error("Failed to load today's tracked live metrics:", err);
+                document.getElementById('dayTotal').innerText = "Offline";
+            }
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            location.reload();
+        }
+
+        if (sessionStorage.getItem('barber_authenticated') === 'true') showMenu();
+    </script>
+</body>
+</html>

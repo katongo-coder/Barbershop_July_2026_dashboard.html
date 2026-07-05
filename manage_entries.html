@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barber Shop - Manage Entries</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background-color: #061623; color: white; }
+        .container { max-width: 800px; margin: auto; background: #0a1118; padding: 20px; border-radius: 12px; box-shadow: 0 0 20px #00f2fe; border: 1px solid #00f2fe; }
+        .header-tools { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #44535e; padding-bottom: 15px; }
+        h2 { color: #00f2fe; }
+        .filter-box { background: rgba(0, 242, 254, 0.05); padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #44535e; }
+        .filter-box select { padding: 8px; border-radius: 5px; background: #061623; color: white; border: 1px solid #44535e; outline: none; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: rgba(255,255,255,0.02); }
+        th, td { border: 1px solid #44535e; padding: 12px; text-align: center; font-size: 14px; }
+        th { background: #0072ff; color: white; }
+        tr:nth-child(even) { background-color: rgba(255,255,255,0.02); }
+        .btn { padding: 8px 12px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; text-decoration: none; display: inline-block; }
+        .btn-dash { background: #34495e; }
+        .btn-delete { background: #e74c3c; }
+        .btn-delete:disabled { background: #555; cursor: not-allowed; }
+        #statusMessage { font-weight: bold; color: #27ae60; margin-bottom: 15px; text-align: center; }
+        #loading { color: #00f2fe; font-weight: bold; text-align: center; padding: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-tools">
+        <h2>🛠️ Fix / Delete Entry Ledger</h2>
+        <a href="dashboard.html" class="btn btn-dash">⬅️ Control Menu</a>
+    </div>
+
+    <div id="statusMessage"></div>
+
+    <div class="filter-box">
+        <label>Filter by Target Month: </label>
+        <select id="monthFilter" onchange="processTableRows()">
+            <option value="ALL">All Recorded Months</option>
+            <option value="01">January</option>
+            <option value="02">February</option>
+            <option value="03">March</option>
+            <option value="04">April</option>
+            <option value="05">May</option>
+            <option value="06">June</option>
+            <option value="07">July</option>
+            <option value="08">August</option>
+            <option value="09">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+        </select>
+    </div>
+
+    <div id="loading">Syncing active worker ledger files from Google Sheets...</div>
+
+    <div id="tableContent" style="display:none;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Shift Period</th>
+                    <th>Revenue</th>
+                    <th>Memo Note</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="entriesTableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbyp37ZaCbxWi7HxcwB-yapcZGxeKHvIee8k5VFFiJnWF5IvgV3o9pxP1GY4V8bHWJNP8w/exec";
+
+    const workerKey = sessionStorage.getItem('current_worker_key');
+    let dynamicCacheData = [];
+
+    if (!workerKey) {
+        alert("Authorization Context missing. Re-route to gateway panel.");
+        window.location.href = 'dashboard.html';
+    }
+
+    async function loadEntriesFromSheets() {
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('tableContent').style.display = 'none';
+        
+        try {
+            let response = await fetch(`${SCRIPT_API_URL}?action=fetch_transactions&workerKey=${workerKey}`);
+            let res = await response.json();
+            
+            if (res.status === "success") {
+                dynamicCacheData = res.data;
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('tableContent').style.display = 'block';
+                processTableRows();
+            } else {
+                document.getElementById('loading').innerText = "Failed parsing records.";
+            }
+        } catch (err) {
+            document.getElementById('loading').innerText = "Network transmission failed.";
+            console.error(err);
+        }
+    }
+
+    function processTableRows() {
+        const filter = document.getElementById('monthFilter').value;
+        const tbody = document.getElementById('entriesTableBody');
+        tbody.innerHTML = "";
+        
+        let visibleCount = 0;
+
+        dynamicCacheData.forEach((item) => {
+            const itemMonth = item.date.split('-')[1];
+            
+            if (filter === "ALL" || itemMonth === filter) {
+                visibleCount++;
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${item.date}</td>
+                        <td>${item.session}</td>
+                        <td style="color: #00f2fe; font-weight:bold;">K${Number(item.amount).toFixed(2)}</td>
+                        <td>${item.note}</td>
+                        <td>
+                            <button class="btn btn-delete" onclick="deleteEntryFromSheets('${item.timestamp}')">🗑️ Delete</button>
+                        </td>
+                    </tr>
+                `;
+            }
+        });
+
+        if (visibleCount === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="color: #8c9fae; padding: 20px;">No matching transactions found.</td></tr>`;
+        }
+    }
+
+    async function deleteEntryFromSheets(targetTimestamp) {
+        const confirmation = confirm("Warning: Proceeding will erase this entry out of the central spreadsheet forever. Continue?");
+        if (!confirmation) return;
+
+        const status = document.getElementById('statusMessage');
+        status.innerText = "Processing cloud deletion request...";
+        
+        document.querySelectorAll('.btn-delete').forEach(b => b.disabled = true);
+
+        try {
+            let response = await fetch(SCRIPT_API_URL, {
+                method: "POST",
+                body: JSON.stringify({
+                    action: "delete_transaction",
+                    workerKey: workerKey,
+                    timestamp: targetTimestamp
+                })
+            });
+            let res = await response.json();
+            
+            if (res.status === "success") {
+                status.innerText = "✅ Entry successfully deleted from Google Sheets!";
+                setTimeout(() => { status.innerText = ""; }, 3000);
+                await loadEntriesFromSheets();
+            } else {
+                alert("Server denied deletion: " + res.message);
+                status.innerText = "";
+                document.querySelectorAll('.btn-delete').forEach(b => b.disabled = false);
+            }
+        } catch (err) {
+            alert("Error communicating deletion vector.");
+            status.innerText = "";
+            document.querySelectorAll('.btn-delete').forEach(b => b.disabled = false);
+        }
+    }
+
+    window.onload = loadEntriesFromSheets;
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barber Shop - Daily Entry</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background: #061623; color: white; text-align: center; }
+        .card { background: #0a1118; padding: 25px; border-radius: 15px; box-shadow: 0 0 20px #00f2fe; max-width: 400px; margin: auto; border: 1px solid #00f2fe; }
+        h2 { color: #00f2fe; margin-bottom: 15px; }
+        label { display: block; margin: 10px 0 5px; text-align: left; color: #8c9fae; }
+        select, input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #44535e; border-radius: 8px; background: transparent; color: white; box-sizing: border-box; font-size: 16px; outline: none; }
+        select option { background: #0a1118; color: white; }
+        button { width: 100%; padding: 15px; margin: 8px 0; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; transition: 0.2s; color: white; }
+        .adult { background: #0072ff; }
+        .child { background: #27ae60; }
+        .discount { background: #e67e22; }
+        .summary-btn { background: #9b59b6; margin-top: 10px; }
+        .dash-btn { background: #34495e; width: auto; padding: 8px 20px; margin-bottom: 20px; display: inline-block; text-decoration: none; border-radius: 5px; color: white; }
+        #status { font-weight: bold; margin-top: 10px; color: #00f2fe; }
+    </style>
+</head>
+<body>
+
+<a href="dashboard.html" class="dash-btn">⬅️ Menu Control Panel</a>
+
+<div class="card">
+    <h2 id="welcomeName">Barber Counter</h2>
+    
+    <label>Shift Period</label>
+    <select id="session">
+        <option value="Morning">Morning (AM)</option>
+        <option value="Afternoon">Afternoon (PM)</option>
+    </select>
+
+    <label>Optional Description</label>
+    <input type="text" id="note" placeholder="E.g., Special styling or tips">
+
+    <button class="adult" id="btnAdult" onclick="addRecord(20, 'Adult')">Adult Cut (K20)</button>
+    <button class="child" id="btnChild" onclick="addRecord(10, 'Child')">Child Cut (K10)</button>
+    <button class="discount" id="btnDiscount" onclick="addRecord(5, 'Discount')">Discount Cut (K5)</button>
+    <button class="summary-btn" onclick="showSessionSummary()">📊 Quick Shift Summary</button>
+
+    <div id="status"></div>
+</div>
+
+<script>
+    // Configuration Setup
+    const SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbyp37ZaCbxWi7HxcwB-yapcZGxeKHvIee8k5VFFiJnWF5IvgV3o9pxP1GY4V8bHWJNP8w/exec";
+    
+    // Session Verification
+    const workerKey = sessionStorage.getItem('current_worker_key');
+    const workerName = sessionStorage.getItem('current_worker_name');
+    if (!workerKey) {
+        alert("Access Denied: Please authentic via the login dashboard portal.");
+        window.location.href = 'dashboard.html';
+    } else {
+        document.getElementById('welcomeName').innerText = `${workerName}'s Ledger`;
+    }
+
+    async function addRecord(amount, type) {
+        const session = document.getElementById('session').value;
+        const noteInput = document.getElementById('note').value.trim();
+        const note = noteInput ? noteInput : type;
+        const date = new Date().toISOString().split('T')[0];
+        
+        const statusDiv = document.getElementById('status');
+        statusDiv.innerText = "Syncing with cloud sheet ledger...";
+        
+        // Disable action selectors during network transactions
+        toggleButtons(true);
+
+        try {
+            let response = await fetch(SCRIPT_API_URL, {
+                method: "POST",
+                body: JSON.stringify({
+                    action: "add_transaction",
+                    workerKey: workerKey,
+                    date: date,
+                    session: session,
+                    amount: amount,
+                    note: note
+                })
+            });
+            let res = await response.json();
+            if(res.status === "success") {
+                statusDiv.innerText = `✅ K${amount} safely stored for ${session}!`;
+                document.getElementById('note').value = "";
+            } else {
+                statusDiv.innerText = "❌ Transaction Error.";
+            }
+        } catch (err) {
+            statusDiv.innerText = "⚠️ Offline or network endpoint error.";
+            console.error(err);
+        } finally {
+            toggleButtons(false);
+            setTimeout(() => { statusDiv.innerText = ""; }, 3000);
+        }
+    }
+
+    async function showSessionSummary() {
+        const session = document.getElementById('session').value;
+        const today = new Date().toISOString().split('T')[0];
+        
+        try {
+            let response = await fetch(`${SCRIPT_API_URL}?action=fetch_transactions&workerKey=${workerKey}`);
+            let res = await response.json();
+            
+            if(res.status === "success") {
+                const sessionTotal = res.data
+                    .filter(item => item.date === today && item.session === session)
+                    .reduce((sum, item) => sum + item.amount, 0);
+                    
+                alert(`--- ${session} Shift Summary ---\nDate: ${today}\nTotal: K${sessionTotal.toFixed(2)}\nYour 30% Salary Cut: K${(sessionTotal * 0.3).toFixed(2)}`);
+            }
+        } catch(e) {
+            alert("Error fetching summary calculation.");
+        }
+    }
+
+    function toggleButtons(state) {
+        document.getElementById('btnAdult').disabled = state;
+        document.getElementById('btnChild').disabled = state;
+        document.getElementById('btnDiscount').disabled = state;
+    }
+</script>
+</body>
+</html>
